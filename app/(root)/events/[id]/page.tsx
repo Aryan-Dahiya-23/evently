@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import CheckoutButton from "@/components/shared/CheckoutButton";
 import Collection from "@/components/shared/Collection";
 import SkeletonLoading from "@/components/shared/SkeletonLoading";
+import { IEvent } from "@/lib/database/models/event.model";
 import { formatDateTime } from "@/lib/utils";
 import { SearchParamProps } from "@/types";
 import Image from "next/image";
+import { notFound } from "next/navigation";
 
 type RelatedEventsProps = {
   categoryId: string;
@@ -18,38 +20,66 @@ type Props = {
 }
 
 const RelatedEvents = async ({ categoryId, eventId, page }: RelatedEventsProps) => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/relatedEvents?categoryId=${categoryId}&eventId=${eventId}&page=${page}`,
-    {
-      method: "GET",
-      next: { revalidate: 3600 },
-    }
-  );
+  let relatedEvents: { data: IEvent[]; totalPages: number } = { data: [], totalPages: 0 };
 
-  const relatedEvents = await res.json();
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/relatedEvents?categoryId=${categoryId}&eventId=${eventId}&page=${page}`,
+      {
+        method: "GET",
+        next: { revalidate: 3600 },
+      }
+    );
+
+    if (res.ok) {
+      const json = await res.json();
+      relatedEvents = {
+        data: Array.isArray(json?.data) ? json.data : [],
+        totalPages: Number(json?.totalPages) || 0,
+      };
+    }
+  } catch (error) {
+    console.error("Failed to load related events", error);
+  }
 
   return (
     <Collection
-      data={relatedEvents?.data}
+      data={relatedEvents.data}
       emptyTitle="No Events Found"
       emptyStateSubtext="Come back later"
       collectionType="All_Events"
       limit={3}
       page={page}
-      totalPages={relatedEvents?.totalPages}
+      totalPages={relatedEvents.totalPages}
     />
   );
 };
 
 const EventDetails = async ({ params: { id }, searchParams, }: SearchParamProps) => {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/event?id=${id}`,
-    {
-      method: "GET",
-      next: { revalidate: 3600 },
-    }
-  );
+  let event: IEvent | null = null;
 
-  const event = await res.json();
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/event?id=${id}`,
+      {
+        method: "GET",
+        next: { revalidate: 3600 },
+      }
+    );
+
+    if (res.status === 404) {
+      notFound();
+    }
+
+    if (res.ok) {
+      event = await res.json();
+    }
+  } catch (error) {
+    console.error("Failed to load event details", error);
+  }
+
+  if (!event) {
+    notFound();
+  }
 
   const page = Number(searchParams?.page) || 1;
 

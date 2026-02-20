@@ -8,7 +8,16 @@ const Orders = async ({ searchParams }: SearchParamProps) => {
     const eventId = (searchParams?.eventId as string) || ''
     const searchText = (searchParams?.query as string) || ''
 
-    const orders = await getOrdersByEvent({ eventId, searchString: searchText })
+    let orders: IOrderItem[] = [];
+
+    if (eventId) {
+        try {
+            const fetchedOrders = await getOrdersByEvent({ eventId, searchString: searchText })
+            orders = Array.isArray(fetchedOrders) ? fetchedOrders : [];
+        } catch (error) {
+            console.error('Failed to load event orders', error);
+        }
+    }
 
     return (
         <>
@@ -32,16 +41,15 @@ const Orders = async ({ searchParams }: SearchParamProps) => {
                         </tr>
                     </thead>
                     <tbody>
-                        {orders && orders.length === 0 ? (
+                        {orders.length === 0 ? (
                             <tr className="border-b">
                                 <td colSpan={5} className="py-4 text-center text-gray-500">
-                                    No orders found.
+                                    {eventId ? 'No orders found.' : 'Select an event to view orders.'}
                                 </td>
                             </tr>
                         ) : (
                             <>
-                                {orders &&
-                                    orders.map((row: IOrderItem) => (
+                                {orders.map((row: IOrderItem) => (
                                         <tr
                                             key={row._id}
                                             className="p-regular-14 lg:p-regular-16 border-b "

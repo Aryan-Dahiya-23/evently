@@ -1,9 +1,7 @@
-import type { Metadata } from 'next'
 import Collection from '@/components/shared/Collection'
 import SkeletonLoading from '@/components/shared/SkeletonLoading'
 import { Button } from '@/components/ui/button'
-import { getEventsByUser } from '@/lib/actions/event.actions'
-import { getOrdersByUser } from '@/lib/actions/order.actions'
+import { IEvent } from '@/lib/database/models/event.model'
 import { IOrder } from '@/lib/database/models/order.model'
 import { SearchParamProps } from '@/types'
 import { auth } from '@clerk/nextjs'
@@ -16,14 +14,26 @@ type Props = {
 }
 
 const Orders = async ({ userId, page }: Props) => {
+  let orders: { data: IOrder[]; totalPages: number } = { data: [], totalPages: 0 };
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/orderedEvents?userId=${userId}&page=${page}`, {
-    method: 'GET',
-    next: { revalidate: 3600 },
-  });
-  const orders = await res.json();
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/orderedEvents?userId=${userId}&page=${page}`, {
+      method: 'GET',
+      next: { revalidate: 3600 },
+    });
 
-  const orderedEvents = orders?.data.map((order: IOrder) => order.event) || [];
+    if (res.ok) {
+      const json = await res.json();
+      orders = {
+        data: Array.isArray(json?.data) ? json.data : [],
+        totalPages: Number(json?.totalPages) || 0,
+      };
+    }
+  } catch (error) {
+    console.error('Failed to load user orders', error);
+  }
+
+  const orderedEvents = orders.data.map((order: IOrder) => order.event) || [];
 
   return (
     <Collection
@@ -34,30 +44,41 @@ const Orders = async ({ userId, page }: Props) => {
       limit={3}
       page={page}
       urlParamName="ordersPage"
-      totalPages={orders?.totalPages}
+      totalPages={orders.totalPages}
     />
   )
 }
 
 const Events = async ({ userId, page }: Props) => {
+  let organizedEvents: { data: IEvent[]; totalPages: number } = { data: [], totalPages: 0 };
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/organizedEvents?userId=${userId}&page=${page}`, {
-    method: 'GET',
-    next: { revalidate: 3600 },
-  });
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/organizedEvents?userId=${userId}&page=${page}`, {
+      method: 'GET',
+      next: { revalidate: 3600 },
+    });
 
-  const organizedEvents = await res.json();
+    if (res.ok) {
+      const json = await res.json();
+      organizedEvents = {
+        data: Array.isArray(json?.data) ? json.data : [],
+        totalPages: Number(json?.totalPages) || 0,
+      };
+    }
+  } catch (error) {
+    console.error('Failed to load organized events', error);
+  }
 
   return (
     <Collection
-      data={organizedEvents?.data}
+      data={organizedEvents.data}
       emptyTitle="No events have been created yet"
       emptyStateSubtext="Go create some now"
       collectionType="Events_Organized"
       limit={3}
       page={page}
       urlParamName="eventsPage"
-      totalPages={organizedEvents?.totalPages}
+      totalPages={organizedEvents.totalPages}
     />
   )
 }

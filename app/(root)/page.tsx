@@ -4,6 +4,7 @@ import Collection from '@/components/shared/Collection'
 import Search from '@/components/shared/Search';
 import SkeletonLoading from '@/components/shared/SkeletonLoading';
 import { Button } from '@/components/ui/button'
+import { IEvent } from '@/lib/database/models/event.model';
 import { SearchParamProps } from '@/types';
 import Image from 'next/image'
 import Link from 'next/link'
@@ -15,23 +16,34 @@ type EventsProps = {
 }
 
 async function Events({ searchText, category, page }: EventsProps) {
+  let events: { data: IEvent[]; totalPages: number } = { data: [], totalPages: 0 };
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/allEvents?query=${searchText}&category=${category}&page=${page}`, {
-    method: 'GET',
-    next: { revalidate: 3600 },
-  });
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/allEvents?query=${searchText}&category=${category}&page=${page}`, {
+      method: 'GET',
+      next: { revalidate: 3600 },
+    });
 
-  const events = await res.json();
+    if (res.ok) {
+      const json = await res.json();
+      events = {
+        data: Array.isArray(json?.data) ? json.data : [],
+        totalPages: Number(json?.totalPages) || 0,
+      };
+    }
+  } catch (error) {
+    console.error('Failed to load events', error);
+  }
 
   return (
     <Collection
-      data={events?.data}
+      data={events.data}
       emptyTitle="No Events Found"
       emptyStateSubtext="Come back later"
       collectionType="All_Events"
       limit={6}
       page={page}
-      totalPages={events?.totalPages}
+      totalPages={events.totalPages}
     />
   )
 }

@@ -1,6 +1,7 @@
 import EventForm from "@/components/shared/EventForm"
 import { getEventById } from "@/lib/actions/event.actions"
 import { auth } from "@clerk/nextjs";
+import { notFound } from "next/navigation";
 
 type UpdateEventProps = {
     params: {
@@ -12,7 +13,17 @@ const UpdateEvent = async ({ params: { id } }: UpdateEventProps) => {
     const { sessionClaims } = auth();
 
     const userId = sessionClaims?.userId as string;
-    const event = await getEventById(id)
+    let event = null;
+
+    try {
+        event = await getEventById(id)
+    } catch (error) {
+        console.error('Failed to load event for update', error);
+    }
+
+    if (!event) {
+        notFound();
+    }
 
     return (
         <>
