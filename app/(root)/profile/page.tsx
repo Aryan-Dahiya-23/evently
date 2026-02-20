@@ -2,7 +2,6 @@ import Collection from '@/components/shared/Collection'
 import SkeletonLoading from '@/components/shared/SkeletonLoading'
 import { Button } from '@/components/ui/button'
 import { IEvent } from '@/lib/database/models/event.model'
-import { IOrder } from '@/lib/database/models/order.model'
 import { SearchParamProps } from '@/types'
 import { auth } from '@clerk/nextjs'
 import Link from 'next/link'
@@ -13,8 +12,12 @@ type Props = {
   page: number,
 }
 
+type OrderWithEvent = {
+  event: IEvent
+}
+
 const Orders = async ({ userId, page }: Props) => {
-  let orders: { data: IOrder[]; totalPages: number } = { data: [], totalPages: 0 };
+  let orders: { data: OrderWithEvent[]; totalPages: number } = { data: [], totalPages: 0 };
 
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/api/events/orderedEvents?userId=${userId}&page=${page}`, {
@@ -33,7 +36,7 @@ const Orders = async ({ userId, page }: Props) => {
     console.error('Failed to load user orders', error);
   }
 
-  const orderedEvents = orders.data.map((order: IOrder) => order.event) || [];
+  const orderedEvents = orders.data.map((order) => order.event);
 
   return (
     <Collection
